@@ -1,0 +1,13 @@
+POST http://localhost:3333/courses
+Content-Type: application/json
+
+
+{
+    "title": "curso de go",
+    "description": "curso avançado de goroutines"
+}
+###
+GET http://localhost:3333/courses
+
+###
+GET http://localhost:3333/courses/1a5dbc78-cdce-4ccb-a4ee-86deb50f00f6
