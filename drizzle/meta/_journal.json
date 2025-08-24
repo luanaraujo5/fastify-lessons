@@ -15,6 +15,13 @@
       "when": 1755969783167,
       "tag": "0001_dashing_stepford_cuckoos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1756060983235,
+      "tag": "0002_cynical_marvex",
+      "breakpoints": true
     }
   ]
 }
