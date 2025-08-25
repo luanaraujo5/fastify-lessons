@@ -1,4 +1,4 @@
-import { pgTable, text, uuid, timestamp, integer } from 'drizzle-orm/pg-core'
+import { pgTable, text, uuid, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users',{
     id: uuid().primaryKey().defaultRandom(),
@@ -13,7 +13,11 @@ export const courses = pgTable( 'courses',{
 })
 
 export const enrollments = pgTable('enrollments',{
+    id: uuid().primaryKey().defaultRandom(),
     userId: uuid().notNull().references(() => users.id),
     courseId: uuid().notNull().references(() => courses.id),
-    createdAt: timestamp().notNull().defaultNow()
-})
+    createdAt: timestamp().notNull().defaultNow(),
+},
+table =>[
+    uniqueIndex().on(table.userId, table.courseId)
+])
