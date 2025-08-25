@@ -1,8 +1,8 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { db } from '../database/client.ts'
-import { courses } from '../database/schema.ts'
+import { courses, enrollments } from '../database/schema.ts'
 import z from 'zod'
-import { ilike, asc } from 'drizzle-orm'
+import { ilike, asc, and, SQL, eq, count } from 'drizzle-orm'
 
 export const GetCoursesRoute: FastifyPluginAsyncZod = async (server) => {
   server.get('/courses', {
@@ -20,6 +20,7 @@ export const GetCoursesRoute: FastifyPluginAsyncZod = async (server) => {
             id: z.uuid(),
             title: z.string(),
             description: z.string().nullable(),
+            enrollments: z.number()
           })),
           total: z.number(),
         }),
@@ -28,23 +29,28 @@ export const GetCoursesRoute: FastifyPluginAsyncZod = async (server) => {
   }, async (request, reply) => {
     const { search, orderBy, page } = request.query
 
-    const where = search ? ilike(courses.title, `%${search}%`) : undefined
+    const conditions: SQL[] = []
 
-    const listQuery = db.select({
-      id: courses.id,
-      title: courses.title,
-      description: courses.description,
-    })
-      .from(courses)
-      .where(where)
-      .orderBy(asc(courses[orderBy]))
-      .offset((page - 1) * 2)
-      .limit(10)
+    if (search) {
+      conditions.push(ilike(courses.title, `%${search}%`))
+    }
 
-    const countQuery = db.$count(courses, where)
-
-    const [result, total] = await Promise.all([listQuery, countQuery])
-
+    const [result, total] = await Promise.all([
+      db.select({
+        id: courses.id,
+        title: courses.title,
+        description: courses.description,
+        enrollments: count(enrollments.id)
+      })
+        .from(courses)
+        .leftJoin(enrollments, eq(enrollments.courseId, courses.id))
+        .orderBy(asc(courses[orderBy]))
+        .offset((page - 1) * 2)
+        .limit(10)
+        .where(and(...conditions))
+        .groupBy(courses.id),
+      db.$count(courses, and(...conditions))
+    ])
     return reply.send({ courses: result, total })
   })
 }
